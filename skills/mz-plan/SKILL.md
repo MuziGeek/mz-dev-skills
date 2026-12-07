@@ -5,7 +5,7 @@ description: "按复杂度分级制定人类看得懂的开发方案、用宿主
 
 # mz-plan
 
-`SKILL_DIR` 指当前 Skill 的绝对目录；`<python>` 指 Python 3.10+；`REVIEW_HELPER` 是 `<python> "$SKILL_DIR"/../mz-review/scripts/review_helper.py` 的简写（未找到时用 `git status` 与 `git diff --stat` 对照契约代替）。
+`SKILL_DIR` 指当前 Skill 的绝对目录；`<python>` 指 Python 3.10+；`REVIEW_HELPER` 是 `<python> "$SKILL_DIR"/../mz-review/scripts/review_helper.py` 的简写，`DELEGATE` 是 `<python> "$SKILL_DIR"/../mz-delegate/scripts/delegate.py` 的简写，`PREFS` 是 `<python> "$SKILL_DIR"/scripts/preferences.py` 的简写（读写 `~/.mz-dev/preferences.md`）。
 
 ## 核心规则
 
@@ -15,7 +15,7 @@ description: "按复杂度分级制定人类看得懂的开发方案、用宿主
 - **事实核实 + 分歧清零后才动手**：动手前只卡两条真红线：① 提到的现有文件路径、可复用基建与快测命令已在仓库亲眼核实存在；② 影响用户体验或范围边界的关键分歧已向用户问清。
 - **保护工作区，绝不自动 `git push`**：写代码前确认工作区干净或隔离分支/Worktree；未经用户明确要求，严禁执行 `git push` 或强制改写历史。
 - **重要操作前先独立检查**：合进主干、批量删除文件、删除带未合入提交的分支/Worktree、改写历史、改数据格式/数据库结构、打包发布或改对外接口前，先派一个独立的宿主原生只读子 Agent 回答「会影响什么、能不能撤回、有没有漏掉的东西」，再交用户确认。
-- **区分两类子 Agent 用法**：常规模式下仅在高风险挑刺、安全核查与独立审查时使用原生只读子 Agent；**「子 Agent 编排模式」**（把探索与写代码实现也全权委托给子 Agent）仅当用户在本次对话明确要求时开启，细则见 [原生子 Agent 模式](references/subagent-mode.md)。
+- **区分两类子 Agent 用法**：常规模式下仅在高风险挑刺、安全核查与独立审查时使用只读子 Agent（或按角色经 `mz-delegate` 调度）；**「子 Agent 编排模式」**（把探索与实现全权委托给子 Agent）仅在用户本次要求或 `PREFS get mz-plan` 明确写入时开启，细则见 [原生子 Agent 模式](references/subagent-mode.md)。
 
 ## 先按复杂度与模式分级
 
@@ -35,7 +35,7 @@ description: "按复杂度分级制定人类看得懂的开发方案、用宿主
 
 1. 确认已掌握目标模块的真实路径、可复用公共组件/共享模块以及项目规定的局部快测命令；若尚不清楚，先按 `mz-explore` 只读查实，严禁编造路径。
 2. 若需求本身仍模糊或充满大白话/猜测，先按 `mz-clarify` 完成对齐与专业化重写。
-3. 核对 `AGENTS.md` / `DESIGN.md` 约束，并运行 `git status -sb` 确认当前分支与工作区是否干净（有问题一句提醒，正常时不啰嗦）。
+3. 核对 `AGENTS.md` / `DESIGN.md` 约束，按需运行 `PREFS get mz-plan --host <宿主>`（无配置或读取失败按默认继续，不主动询问），并运行 `git status -sb` 确认当前分支与工作区是否干净（有问题一句提醒，正常时不啰嗦）。
 4. 若 `AGENTS.md` 含 `mz-dev` 开发约定小节：快测与门禁命令直接写进验证标准，禁改目录写进禁改范围，高风险目录触发独立审查。
 
 ### 2. 用平实语言讲清方案（L2 / L3）或跑分歧实验
@@ -51,12 +51,12 @@ description: "按复杂度分级制定人类看得懂的开发方案、用宿主
 
 ### 3. 分级独立挑刺与确认
 
-1. 逐一核实方案引用的文件路径真实存在。**`L3` 以及触及高风险目录、安全/数据迁移或复杂取舍的 `L2`**，提交前默认派发一个**宿主原生全新只读子 Agent** 独立挑刺，重点看事实错误、漏用基建、边界与兼容漏洞；低风险单功能 `L2` 与 `L1` 可跳过挑刺直接确认。
+1. 逐一核实方案引用的文件路径真实存在。**`L3` 以及触及高风险目录、安全/数据迁移或复杂取舍的 `L2`**，提交前默认做一次独立只读挑刺：存在 `mz-delegate` 时优先用 `DELEGATE run --role critique`（返回 `USE_HOST` 静默改用宿主原生全新只读子 Agent；返回 `NEEDS_ROLE_CHOICE` 问用户一次并保存），未安装时直接用宿主原生全新只读子 Agent；重点看事实错误、漏用基建、边界与兼容漏洞；低风险单功能 `L2` 与 `L1` 可跳过挑刺直接确认。
 2. 吸收成立的挑刺意见，确认只读子 Agent 未新增或修改工作区文件（`git status` 与派发前一致）；提交方案时用一句话交代挑刺结果（若做过），点出 1–2 个待拍板问题，经用户确认后再动手。
 
 ### 4. 严格契约实现与验收
 
-方案确认后进入实现（当前会话亲自执行或按需派发原生子 Agent）：
+方案确认后进入实现（存在 `mz-delegate` 且用户配置了 `implement` 角色时经 `DELEGATE run --role implement` 派发，返回 `USE_HOST` 或未安装时由当前会话或原生子 Agent 实现）：
 
 - **保护工作区**：已有用户未提交改动时，先问清是提交、暂存还是另开分支/Worktree，不把改动混在一起。
 - **遵守执行快规则**：参见 [方案标准、分歧实验与实施契约](references/plan-rubric.md) 第 4 节——编码途中只跑编译/类型检查/lint 等秒级检查；全部写完后跑关联局部快测（最多修 3 轮，仍失败停下汇报）；绝不删弱测试。
@@ -81,3 +81,5 @@ description: "按复杂度分级制定人类看得懂的开发方案、用宿主
 
 - [references/plan-rubric.md](references/plan-rubric.md)：好差方案对照、动手前核对、分歧原型实验（Bakeoff）协议、严格实施契约与收尾合并清单。
 - [references/subagent-mode.md](references/subagent-mode.md)：按需开启原生子 Agent 编排模式时的分工、派发提示与验收返工规则。
+- [scripts/preferences.py](scripts/preferences.py)：零第三方依赖读写本机个人偏好 `~/.mz-dev/preferences.md`（与 `mz-explore` 保持逐字一致）。
+- [tests/test_preferences.py](tests/test_preferences.py)：`preferences.py` 回归测试，仅在修改脚本时运行。

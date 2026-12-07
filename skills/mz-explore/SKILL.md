@@ -5,7 +5,7 @@ description: "对代码库做快速、低成本、严格只读的结构盘点与
 
 # mz-explore
 
-`SKILL_DIR` 指当前 Skill 的绝对目录；`<python>` 指 Python 3.10+（macOS/Linux 通常为 `python3`，Windows 通常为 `py -3`）；`REPO_MAP` 是 `<python> "$SKILL_DIR"/scripts/repo_map.py` 的简写。
+`SKILL_DIR` 指当前 Skill 的绝对目录；`<python>` 指 Python 3.10+（macOS/Linux 通常为 `python3`，Windows 通常为 `py -3`）；`REPO_MAP` 是 `<python> "$SKILL_DIR"/scripts/repo_map.py` 的简写，`PREFS` 是 `<python> "$SKILL_DIR"/scripts/preferences.py` 的简写（读写 `~/.mz-dev/preferences.md`）。
 
 ## 核心规则
 
@@ -38,7 +38,8 @@ REPO_MAP --workspace "<项目路径>"
 
 - **`quick` / `medium` 档**：直接用宿主检索工具定位相关文件，每次按行号读取 40–100 行确认真实调用关系，顺手查看同模块或公共目录下的可复用组件与辅助函数。
 - **`thorough` 档**：阅读 [并行只读探索切片指南](references/parallel-exploration.md)。**按互不重叠的子系统目录划分切片**（不要把强耦合在同一批文件里的视图与状态硬拆给多个子 Agent 重复读取）：
-  - 启动 2–3 个宿主原生轻量只读子 Agent 并行查询，提示词中写死只读边界和 20 行内精炼返回格式。
+  - 启动原生只读子 Agent 前可运行 `PREFS get mz-explore --host <宿主>` 读取本机个人偏好（无配置或读取失败时静默按默认继续，不主动询问用户）；偏好有写模型、数量上限或机制时以 `host_text` > `shared` 为准，否则默认派 2–3 个轻量只读子 Agent 并行查询。
+  - 用户显式提出长期习惯（如「以后探索子 Agent 最多 2 个」）时，先 `PREFS get` 合并后用 `PREFS set mz-explore --host <宿主> --text "<完整内容>"`（跨宿主用 `--all-hosts`）保存。
   - 若当前环境不支持子 Agent：主 Agent 按子系统顺序逐块做局部行号读取，每读完一块记下 `file:line` 摘要再看下一块。
 
 ### 3. 交叉核验并输出探索简报
@@ -65,4 +66,5 @@ REPO_MAP --workspace "<项目路径>"
 
 - [references/parallel-exploration.md](references/parallel-exploration.md)：进入 `thorough` 档并行探索时阅读，说明子系统切片原则与简报格式。
 - [scripts/repo_map.py](scripts/repo_map.py)：零第三方依赖的 Git 文件分布、规范入口、`mz-dev` 开发约定、真实脚本/CI 命令与 Worktree 快照工具。
-- [tests/test_repo_map.py](tests/test_repo_map.py)：`repo_map.py` 的回归测试，仅在修改脚本时运行。
+- [scripts/preferences.py](scripts/preferences.py)：零第三方依赖读写本机个人偏好 `~/.mz-dev/preferences.md`。
+- [tests/test_repo_map.py](tests/test_repo_map.py)、[tests/test_preferences.py](tests/test_preferences.py)：两个脚本的回归测试，仅在修改脚本时运行。

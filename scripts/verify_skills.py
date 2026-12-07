@@ -17,11 +17,14 @@ EXPECTED_SKILLS = [
     "mz-debug",
     "mz-review",
     "mz-govern",
+    "mz-delegate",
 ]
 TEST_DIRS = [
     SKILLS_DIR / "mz-explore" / "tests",
+    SKILLS_DIR / "mz-plan" / "tests",
     SKILLS_DIR / "mz-review" / "tests",
     SKILLS_DIR / "mz-govern" / "tests",
+    SKILLS_DIR / "mz-delegate" / "tests",
 ]
 
 LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
@@ -114,6 +117,11 @@ def main() -> int:
     g3 = extract_glob(p_gov).replace("（与 review_helper.py 保持逐字一致）", "")
     if g2 != g3:
         errors.append("_glob_to_regex/_matches_any differ between review_helper.py and audit_repo.py")
+
+    pref_exp = (SKILLS_DIR / "mz-explore" / "scripts" / "preferences.py").read_text(encoding="utf-8")
+    pref_plan = (SKILLS_DIR / "mz-plan" / "scripts" / "preferences.py").read_text(encoding="utf-8")
+    if pref_exp != pref_plan:
+        errors.append("preferences.py differs between mz-explore and mz-plan")
 
     if errors:
         print("\nFAILED:")

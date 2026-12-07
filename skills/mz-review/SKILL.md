@@ -5,7 +5,7 @@ description: "对已完成的代码改动按风险分级执行 Code Review：用
 
 # mz-review
 
-`SKILL_DIR` 指当前 Skill 的绝对目录；`<python>` 指 Python 3.10+（macOS/Linux 通常为 `python3`，Windows 通常为 `py -3`）；`REVIEW_HELPER` 是 `<python> "$SKILL_DIR"/scripts/review_helper.py` 的简写。
+`SKILL_DIR` 指当前 Skill 的绝对目录；`<python>` 指 Python 3.10+（macOS/Linux 通常为 `python3`，Windows 通常为 `py -3`）；`REVIEW_HELPER` 是 `<python> "$SKILL_DIR"/scripts/review_helper.py` 的简写，`DELEGATE` 是 `<python> "$SKILL_DIR"/../mz-delegate/scripts/delegate.py` 的简写。
 
 ## 核心规则
 
@@ -52,7 +52,7 @@ REVIEW_HELPER --workspace "<项目路径>" --base main --allow "src/export/**" -
 
 ### 3. 五维深审与防钻空子核查
 
-阅读 [五维代码审查标准与防作弊细则](references/review-playbook.md)。高风险或核心改动开启**宿主原生全新只读子 Agent** 独立审查（避免顺着写代码时的惯性自圆其说），审完确认子 Agent 未新增或修改任何工作区文件（`git status` 与派发前一致）；每条 `Must Fix` 主 Agent 必须回读对应 `file:line` 确认成立后再交给用户。
+阅读 [五维代码审查标准与防作弊细则](references/review-playbook.md)。高风险或核心改动开启独立干净上下文审查：存在 `mz-delegate` 时优先用 `DELEGATE run --role review`（自动只读；返回 `USE_HOST` 静默改用宿主原生全新只读子 Agent；返回 `NEEDS_ROLE_CHOICE` 问用户一次并保存），未安装时直接开启宿主原生全新只读子 Agent。审完确认子 Agent 未新增或修改任何工作区文件（`git status` 与派发前一致）；每条 `Must Fix` 主 Agent 必须回读对应 `file:line` 确认成立后再交给用户。
 
 重点核查五维：
 1. **业务/打包闭环、测试真实性与防钻空子**：真实用户链路与正式生产/客户端打包态是否闭环？测试是否有真实业务断言？严拦截删弱既有断言、偷改基准口径（`mz-refactor` 改动必查）、AI Eval 评测集掺水、全 mock 自证、硬写长 `sleep` 以及弹窗/污染全局配置的副作用测试。
